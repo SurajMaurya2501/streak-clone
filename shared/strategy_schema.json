@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.streak-clone/strategy_schema.json",
+  "title": "NoCodeStrategy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "symbols", "timeframe", "direction", "entry_rules", "risk"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "symbols": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "timeframe": { "type": "string", "enum": ["1m", "5m", "15m", "1h", "1D"] },
+    "direction": { "type": "string", "enum": ["LONG", "SHORT"] },
+    "entry_rules": { "$ref": "#/$defs/ruleGroup" },
+    "exit_rules": { "$ref": "#/$defs/ruleGroup" },
+    "risk": { "$ref": "#/$defs/risk" }
+  },
+  "$defs": {
+    "ruleGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["logic", "conditions"],
+      "properties": {
+        "logic": { "type": "string", "enum": ["AND", "OR"] },
+        "conditions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/condition" }
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["left_operand", "operator", "right_operand"],
+      "properties": {
+        "left_operand": { "$ref": "#/$defs/operand" },
+        "operator": {
+          "type": "string",
+          "enum": [">", "<", ">=", "<=", "CROSS_ABOVE", "CROSS_BELOW"]
+        },
+        "right_operand": { "$ref": "#/$defs/operand" }
+      }
+    },
+    "operand": {
+      "oneOf": [
+        { "$ref": "#/$defs/indicatorOperand" },
+        { "$ref": "#/$defs/priceOperand" },
+        { "$ref": "#/$defs/constantOperand" },
+        { "$ref": "#/$defs/fundamentalOperand" },
+        { "$ref": "#/$defs/mathOperand" }
+      ]
+    },
+    "mathOperand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "left", "operator"],
+      "properties": {
+        "type": { "const": "math" },
+        "left": { "$ref": "#/$defs/operand" },
+        "operator": {
+          "type": "string",
+          "enum": ["+", "-", "*", "/", "abs", "min", "max", "greatest", "least", "ceil", "floor", "round", "square", "sqrt", "log", "log10"]
+        },
+        "right": { "$ref": "#/$defs/operand" },
+        "offset": { "type": "integer", "minimum": 0, "maximum": 250 }
+      }
+    },
+    "fundamentalOperand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "field"],
+      "properties": {
+        "type": { "const": "fundamental" },
+        "field": {
+          "type": "string",
+          "enum": ["EPS", "PE", "MARKET_CAP", "BOOK_VALUE", "PB", "DIVIDEND_YIELD", "REVENUE", "NET_INCOME", "REVENUE_YOY_PCT", "NET_INCOME_YOY_PCT"]
+        }
+      }
+    },
+    "indicatorOperand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name"],
+      "properties": {
+        "type": { "const": "indicator" },
+        "name": {
+          "type": "string"
+        },
+        "period": { "type": "integer", "minimum": 1, "maximum": 500 },
+        "fast": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "slow": { "type": "integer", "minimum": 1, "maximum": 400 },
+        "signal": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "multiplier": { "type": "number", "minimum": 0.1, "maximum": 20 },
+        "std_dev": { "type": "number", "minimum": 0.1, "maximum": 10 },
+        "field": {
+          "type": "string",
+          "enum": ["value", "macd", "signal", "hist", "upper", "mid", "lower", "direction", "k", "d", "base", "conversion", "span_a", "span_b", "cloud_top", "cloud_bottom"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["OPEN", "HIGH", "LOW", "CLOSE", "VOLUME", "RANGE", "HL2", "HLC3", "OHLC4"]
+        },
+        "offset": { "type": "integer", "minimum": 0, "maximum": 250 }
+      }
+    },
+    "priceOperand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name"],
+      "properties": {
+        "type": { "const": "price" },
+        "name": { "type": "string", "enum": ["OPEN", "HIGH", "LOW", "CLOSE", "VOLUME"] },
+        "offset": { "type": "integer", "minimum": 0, "maximum": 250 }
+      }
+    },
+    "constantOperand": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "const": "constant" },
+        "value": { "type": "number" }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stop_loss_pct", "target_profit_pct", "capital_per_trade", "brokerage_pct"],
+      "properties": {
+        "stop_loss_pct": { "type": "number", "exclusiveMinimum": 0, "maximum": 50 },
+        "target_profit_pct": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "trailing_sl_pct": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 50 },
+        "capital_per_trade": { "type": "number", "exclusiveMinimum": 0 },
+        "brokerage_pct": { "type": "number", "minimum": 0, "maximum": 5 }
+      }
+    }
+  }
+}

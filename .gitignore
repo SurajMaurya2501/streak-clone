@@ -1,0 +1,23 @@
+# Python
+backend/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+
+# Local SQLite database & cache
+backend/data/*.db*
+backend/data/.opt-expiry-cache/
+backend/data/chart-match-imports/
+backend/data/cookies.txt
+
+# Node / Next.js
+node_modules/
+frontend/node_modules/
+frontend/.next/
+.vercel/
+
+# Local logs & tools
+.run-logs/
+.tools/
+video-frames/
+Database/
